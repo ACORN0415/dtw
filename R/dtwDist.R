@@ -127,6 +127,24 @@ dtwDist <- function(mx,my=mx,...) {
     apply(x,1,FUN,y,...);
   }
 
+  cores <- getOption("dtw.dist.cores", 1L)
+  if (.Platform$OS.type == "unix" &&
+      (is.integer(cores) || is.double(cores)) &&
+      length(cores) == 1L && is.finite(cores) && cores >= 2 &&
+      length(substitute(list(...))) == 1L &&
+      is.matrix(mx) && is.matrix(my) && is.numeric(mx) && is.numeric(my) &&
+      nrow(mx) > 1L && nrow(my) > 1L) {
+    cores <- as.integer(min(cores, nrow(my)))
+    groups <- cut(seq_len(nrow(my)), breaks = cores, labels = FALSE)
+    batches <- parallel::mclapply(split(seq_len(nrow(my)), groups),
+      function(rows) {
+        tryCatch(apply(my[rows, , drop = FALSE], 1L, mye, mx, dtwpairdist),
+                 warning = function(w) NULL, error = function(e) NULL)
+      }, mc.cores = cores, mc.set.seed = FALSE)
+    if (all(vapply(batches, is.matrix, logical(1))))
+      return(do.call(cbind, unname(batches)))
+  }
+
   apply(my,1,mye,mx,dtwpairdist,...);
 }
 

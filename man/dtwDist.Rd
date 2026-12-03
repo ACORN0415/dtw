@@ -22,6 +22,10 @@ Warp distance between row \code{i} (query) and \code{j} (reference) of
 Compute the dissimilarity matrix between a set of single-variate timeseries.
 }
 \details{
+Set \code{options(dtw.dist.cores = 4L)} to run the default distance
+calculation for numeric matrices in parallel on Unix-like systems.
+The default uses one process.
+
 \code{dtwDist} computes a dissimilarity matrix, akin to \code{\link[proxy:dist]{proxy::dist()}},
 based on the Dynamic Time Warping definition of a distance between
 single-variate timeseries.
