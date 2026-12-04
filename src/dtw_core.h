@@ -24,7 +24,7 @@
 
 void computeCM(                 /* IN */
     const int *s,            /* mtrx dimensions, int */
-    const int *wm,           /* windowing matrix, logical=int */
+    const int *wm,           /* windowing matrix, logical=int, NULL for full window */
     const double *lm,        /* local cost mtrx, numeric */
     const int *nstepsp,      /* no of steps in stepPattern, int */
     const double *dir,       /* stepPattern description, numeric */

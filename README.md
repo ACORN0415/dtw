@@ -29,3 +29,9 @@ Times cover the complete dtwDist matrix calculation on Linux. The parallel candi
 
 Results matched in all 3 cases. Equality checks cover return values, attributes and warning messages. Numeric comparisons allow a relative tolerance of 1e-12 when values are not identical.
 <!-- fork-validation: end -->
+
+## Expanded optimization
+
+The common unrestricted-window path avoids temporary R matrices, and the native symmetric2 recurrence preserves the original tie order. In the default alignment of series of lengths 1,100 and 900, the first modification took 55.8 ms and the expanded path took 30.1 ms.
+
+[Project benchmarks](https://github.com/ACORN0415/r-package-performance#확장-검증)

@@ -84,6 +84,68 @@ int argmin(const double *list, int n)
 
 
 
+/* Recognize the exact six-row symmetric2 stencil. The fixed loop avoids
+ * clearing the per-cell pattern list and preserves argmin's strict tie order.
+ */
+static int is_symmetric2(const double *dir, int nsteps)
+{
+    static const double pattern[] = {
+        1, 1, 2, 2, 3, 3,
+        1, 0, 0, 0, 1, 0,
+        1, 0, 1, 0, 0, 0,
+        -1, 2, -1, 1, -1, 1
+    };
+    if (nsteps != 6)
+        return 0;
+    for (int i = 0; i < 24; ++i)
+        if (dir[i] != pattern[i])
+            return 0;
+    return 1;
+}
+
+static void symmetric2_cost(int n, int m, const int *wm, const double *lm,
+                            double *cm, int *sm)
+{
+    for (int j = 0; j < m; ++j) {
+        const size_t col = (size_t) j * n;
+        for (int i = 0; i < n; ++i) {
+            const size_t cell = col + i;
+            sm[cell] = R_NaInt;
+            if ((wm && !wm[cell]) || !isnan(cm[cell]))
+                continue;
+
+            const double cost = lm[cell];
+            double best = INFINITY;
+            int step = R_NaInt;
+            if (i > 0 && j > 0) {
+                double candidate = cm[cell - n - 1] + 2.0 * cost;
+                if (candidate < best) {
+                    best = candidate;
+                    step = 1;
+                }
+            }
+            if (j > 0) {
+                double candidate = cm[cell - n] + cost;
+                if (candidate < best) {
+                    best = candidate;
+                    step = 2;
+                }
+            }
+            if (i > 0) {
+                double candidate = cm[cell - 1] + cost;
+                if (candidate < best) {
+                    best = candidate;
+                    step = 3;
+                }
+            }
+            if (step != R_NaInt) {
+                cm[cell] = best;
+                sm[cell] = step;
+            }
+        }
+    }
+}
+
 /*
  *  Compute cumulative cost matrix: replaces kernel in globalCostMatrix.R
  */
@@ -111,6 +173,11 @@ void computeCM(			/* IN */
     /* recover matrix dim */
     int n=s[0],m=s[1];		/* query,template as usual*/
     int nsteps=*nstepsp;
+
+    if (is_symmetric2(dir, nsteps)) {
+        symmetric2_cost(n, m, wm, lm, cm, sm);
+        return;
+    }
 
 
     /* copy steppattern description to ints,
@@ -158,7 +225,7 @@ void computeCM(			/* IN */
         for(int i=0; i<n; i++) {
 
             /* out of window? */
-            if(!wm[EM(i,j)])
+            if(wm && !wm[EM(i,j)])
                 continue;
 
             /* already initialized? */

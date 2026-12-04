@@ -78,9 +78,9 @@ void R_init_dtw(DllInfo *dll)
  * "costMatrix" and "directionMatrix"
  */
 
-SEXP computeCM_Call(SEXP wm, 	/* logical */
+SEXP computeCM_Call(SEXP wm, 	/* logical, NULL for an unrestricted window */
                     SEXP lm,	/* double */
-                    SEXP cm,	/* double */
+                    SEXP cm,	/* double, NULL for a default seed */
                     SEXP dir)  	/* double */
 {
 
@@ -96,7 +96,17 @@ SEXP computeCM_Call(SEXP wm, 	/* logical */
 
     /* Cost matrix (input+output 1).  */
     SEXP cmo;
-    PROTECT(cmo=duplicate(cm)); /* ---- 3 */
+    if (isNull(cm)) {
+        PROTECT(cmo = allocMatrix(REALSXP, p_lm_dim[0], p_lm_dim[1]));
+        double *cost = REAL(cmo);
+        const R_xlen_t cells = XLENGTH(cmo);
+        for (R_xlen_t i = 0; i < cells; ++i)
+            cost[i] = NA_REAL;
+        if (cells > 0)
+            cost[0] = REAL(lm)[0];
+    } else {
+        PROTECT(cmo = duplicate(cm));
+    } /* ---- 3 */
 
     /* Output 2: smo, INTEGER */
     SEXP smo;
@@ -104,7 +114,7 @@ SEXP computeCM_Call(SEXP wm, 	/* logical */
 
     /* Dispatch to C */
     computeCM(p_lm_dim,
-              LOGICAL_POINTER(wm),
+              isNull(wm) ? NULL : LOGICAL_POINTER(wm),
               NUMERIC_POINTER(lm),
               &nsteps,
               NUMERIC_POINTER(dir),

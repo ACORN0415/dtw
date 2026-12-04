@@ -60,24 +60,27 @@ function(lm,
   # for  cm use  seed if given
   if(!is.null(seed)) {
     cm <- seed;
+  } else if (native && n > 0L && m > 0L && is.numeric(lm) &&
+             (!is.object(lm) || identical(class(lm), "crossdist"))) {
+    cm <- NULL;                        # allocate and initialize directly in C
   } else {
     cm <- matrix(NA,nrow=n,ncol=m);
-    cm[1,1] <- lm[1,1];                 # Questionable.
+    cm[1,1] <- lm[1,1];
   }
-
-  sm <- matrix(NA,nrow=n,ncol=m);
 
   #if(is.loaded("computeCM_Call") && native){ # -- not working any more?
   if(native){
-        ## precompute windowing
-        wm <- matrix(FALSE,nrow=n,ncol=m);
-        wm[window.function(row(wm),col(wm),
-                       query.size=n, reference.size=m,
-                       ...)]<-TRUE;
-        
-        storage.mode(wm) <- "logical";
+        ## Full windows need no mask or coordinate matrices.
+        wm <- NULL;
+        if (!identical(window.function, noWindow)) {
+            wm <- matrix(FALSE,nrow=n,ncol=m);
+            wm[window.function(row(wm),col(wm),
+                               query.size=n, reference.size=m,
+                               ...)] <- TRUE;
+        }
         storage.mode(lm) <- "double";
-        storage.mode(cm) <- "double";
+        if (!is.null(cm))
+            storage.mode(cm) <- "double";
         storage.mode(step.matrix) <- "double";
         out <- .Call(C_computeCM_Call,
                    wm,lm,cm,step.matrix);
@@ -90,6 +93,7 @@ function(lm,
                                         # and recursively compute the accumulated distance. Unreachable
                                         # elements are handled via NAs (removed)
     dir <- step.matrix;
+    sm <- matrix(NA,nrow=n,ncol=m);
     npats <- attr(dir,"npat");
     for (j in 1:m) {
       for (i in 1:n) {
