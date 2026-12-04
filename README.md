@@ -1,5 +1,7 @@
 # dtw
 
+[한국어](README.ko.md)
+
 ## Performance work in this fork
 
 Based on the CRAN Git mirror of dtw 1.23-3. Set `options(dtw.dist.cores = 8L)` on a Unix-like system to use independent processes for the default numeric matrix calculation. The default is one process. Existing custom arguments use the serial path.
@@ -34,4 +36,4 @@ Results matched in all 3 cases. Equality checks cover return values, attributes 
 
 The common unrestricted-window path avoids temporary R matrices, and the native symmetric2 recurrence preserves the original tie order. In the default alignment of series of lengths 1,100 and 900, the first modification took 55.8 ms and the expanded path took 30.1 ms.
 
-[Project benchmarks](https://github.com/ACORN0415/r-package-performance#확장-검증)
+[Project benchmarks](https://github.com/ACORN0415/r-package-performance#expanded-validation)
